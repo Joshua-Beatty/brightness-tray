@@ -136,8 +136,9 @@ Milestones 1 to 7 are built. Differences from the plan above:
 - The tray right-click menu is the WinForms one, which does not match Windows 11 menus.
 - The flyout always opens at the bottom right of the primary monitor's work area, even
   if the taskbar is elsewhere.
-- The app has no custom exe icon; the tray icon is drawn at runtime from the Windows
-  brightness glyph.
+- The tray icon is drawn at runtime from the Windows brightness glyph, separately from
+  the exe icon in `assets/`.
+- Packaging went further than planned: an Inno Setup installer and a release workflow.
 
 ## Open questions
 

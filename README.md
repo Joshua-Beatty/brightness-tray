@@ -1,42 +1,115 @@
-# brightness-tray
+<div align="center">
 
-A Windows tray app for monitor brightness over DDC/CI. Click the tray icon and get one
-slider per monitor that supports it, plus an "All monitors" slider when there is more
-than one.
+<img src="assets/icon.png" width="96" alt="Brightness Tray icon" />
 
-- The list is built from the monitors that actually answer a DDC/CI brightness read, and
-  is rebuilt when monitors are plugged, unplugged or the PC wakes from sleep.
-- "All monitors" sets every monitor to the same value. When they differ, its thumb sits
-  at their average.
-- Mouse wheel over a slider moves it by 5, arrow keys by 1. Esc or clicking away closes
-  the flyout.
-- Right-click the icon for Rescan monitors, Start with Windows and Exit.
+# Brightness Tray
 
-## Requirements
+**Brightness sliders for your external monitors, right in the Windows tray.**
 
-- Windows 11 (Windows 10 works, with square corners)
-- Monitors on HDMI or DisplayPort with DDC/CI enabled in their on-screen menu
-- .NET 9 Desktop Runtime to run; .NET 9 SDK to build (`winget install Microsoft.DotNet.SDK.9`)
+One slider per monitor, one to move them all. No vendor software, no reaching for the buttons behind the screen.
 
-## Build, test, run
+[![Latest release](https://img.shields.io/github/v/release/Joshua-Beatty/brightness-tray?style=flat-square&color=6366f1)](https://github.com/Joshua-Beatty/brightness-tray/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Joshua-Beatty/brightness-tray/total?style=flat-square&color=6366f1)](https://github.com/Joshua-Beatty/brightness-tray/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/Joshua-Beatty/brightness-tray/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Joshua-Beatty/brightness-tray/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/Joshua-Beatty/brightness-tray?style=flat-square)](LICENSE)
+![Windows 11](https://img.shields.io/badge/Windows-11-0078D4?style=flat-square)
+![.NET 9](https://img.shields.io/badge/.NET-9-512BD4?style=flat-square)
+
+<br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png" />
+  <img src="assets/screenshot-light.png" width="460" alt="The Brightness Tray flyout: an All monitors slider above one slider per monitor" />
+</picture>
+
+<br />
+
+[**Download the installer**](https://github.com/Joshua-Beatty/brightness-tray/releases/latest) · [Report a bug](https://github.com/Joshua-Beatty/brightness-tray/issues)
+
+</div>
+
+## ✨ Features
+
+- 🖥️ **One slider per monitor** that really answers over DDC/CI. Monitors that don't respond are left out, so every slider you see works.
+- 🔗 **"All monitors" slider** that sets every screen to the same level in one drag. It only appears when you have two or more monitors.
+- 🔌 **Follows your setup.** Plug in, unplug or wake from sleep and the list rebuilds itself.
+- 🪟 **Looks like Windows 11.** Fluent controls, rounded corners, your accent colour, light and dark mode.
+- 🪶 **Small and quiet.** No background polling, no telemetry, no network access. About 80 MB of memory while idle.
+- ⌨️ **Mouse wheel and keyboard.** Scroll over a slider to step by 5, arrow keys step by 1, <kbd>Esc</kbd> closes.
+
+## 📦 Install
+
+1. Download `BrightnessTray-x.y.z-setup.exe` from the [latest release](https://github.com/Joshua-Beatty/brightness-tray/releases/latest).
+2. Run it. It installs for your user only, so there is no admin prompt, and it includes everything it needs.
+3. Click the sun icon in the tray. If you don't see it, look under the `^` overflow arrow and drag it out.
+
+Built and tested on Windows 11, 64-bit. Windows 10 should work but has not been tested.
+
+Prefer no installer? Grab `BrightnessTray-x.y.z-portable.zip` instead: a single small exe that needs the [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0).
+
+> [!NOTE]
+> The downloads are not code-signed, so Windows SmartScreen may warn the first time. Choose **More info**, then **Run anyway**.
+
+## 🖱️ Usage
+
+| Action | Result |
+|---|---|
+| Left-click the tray icon | Open or close the sliders |
+| Drag **All monitors** | Every monitor goes to the same brightness |
+| Drag a monitor's slider | Only that monitor changes |
+| Scroll over a slider | Step by 5 |
+| <kbd>←</kbd> <kbd>→</kbd> on a slider | Step by 1 |
+| Right-click the tray icon | Rescan monitors, Start with Windows, Exit |
+
+When your monitors are at different levels, the **All monitors** thumb sits at their average and changes nothing until you move it.
+
+## 🔧 How it works
+
+Monitors on HDMI and DisplayPort expose a control channel called **DDC/CI**, the same one the buttons on the monitor use. Windows provides access to it through `dxva2.dll`, and Brightness Tray reads and writes VCP code `0x10` (luminance) on each monitor.
+
+A monitor gets a slider only if a brightness read succeeds at startup. Writes run on a background thread per monitor, and while you drag only the newest value is sent, so the slider stays smooth even though each DDC/CI command takes tens of milliseconds.
+
+## ❓ Troubleshooting
+
+<details>
+<summary><b>A monitor is missing</b></summary>
+
+- Turn on **DDC/CI** in the monitor's own on-screen menu. It is sometimes off by default.
+- Laptop screens don't use DDC/CI and won't appear; use the built-in Windows slider for those.
+- Some docks, KVM switches and adapters don't pass DDC/CI through. Try a direct cable.
+- Right-click the tray icon and choose **Rescan monitors**.
+</details>
+
+<details>
+<summary><b>The slider moves but the screen doesn't change</b></summary>
+
+Some monitors accept brightness commands in HDR mode and ignore them. Turn HDR off for that display and try again.
+</details>
+
+<details>
+<summary><b>A slider shows a warning icon</b></summary>
+
+The monitor didn't answer the last read or write. It clears on the next successful one; if it stays, choose **Rescan monitors**.
+</details>
+
+## 🛠️ Build from source
+
+Needs the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) on Windows.
 
 ```powershell
-dotnet build
+git clone https://github.com/Joshua-Beatty/brightness-tray.git
+cd brightness-tray
 dotnet test
-dotnet run --project src\BrightnessTray.App            # add "-- --show" to open the flyout at once
+dotnet run --project src\BrightnessTray.App
 ```
 
-## Publish
+To build the installer and portable zip into `dist\` (also needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
 ```powershell
-dotnet publish src\BrightnessTray.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
+pwsh tools\build-release.ps1 -Version 0.1.0
 ```
 
-This produces `publish\BrightnessTray.exe`. Copy it anywhere and run it; turn on
-"Start with Windows" from the tray menu after it is in its final location, since that
-setting records the exe's path.
-
-## Layout
+Pushing a `v*` tag runs the same script on GitHub Actions and publishes a release.
 
 | Project | Contents |
 |---|---|
@@ -45,4 +118,8 @@ setting records the exe's path.
 | `src/BrightnessTray.App` | Tray icon and the WPF flyout. |
 | `tests/BrightnessTray.Core.Tests` | Unit tests for Core against fake monitors. |
 
-See [PLAN.md](PLAN.md) for the design notes and what is not done yet.
+Design notes and known gaps are in [PLAN.md](PLAN.md).
+
+## 📄 License
+
+[MIT](LICENSE)

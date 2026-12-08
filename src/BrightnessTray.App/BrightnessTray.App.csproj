@@ -7,6 +7,11 @@
     <AssemblyName>BrightnessTray</AssemblyName>
     <RootNamespace>BrightnessTray.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\icon.ico</ApplicationIcon>
+    <Product>Brightness Tray</Product>
+    <Description>Monitor brightness sliders in the Windows tray, over DDC/CI.</Description>
+    <Authors>Joshua Beatty</Authors>
+    <Copyright>Copyright (c) 2026 Joshua Beatty</Copyright>
     <!-- WPF0001: the Fluent ThemeMode API is marked experimental in .NET 9. -->
     <!-- WFO0003: WinForms wants DPI set in code, but WPF starts this app, so the manifest is the place. -->
     <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>

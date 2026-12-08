@@ -1,0 +1,38 @@
+name: Release
+
+# Pushing a tag like v0.1.0 builds the installer and portable zip and publishes a release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Test
+        run: dotnet test -c Release
+
+      - name: Install Inno Setup if the runner lacks it
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Build release files
+        shell: pwsh
+        run: ./tools/build-release.ps1 -Version "${{ github.ref_name }}".TrimStart('v')
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = Get-ChildItem dist -File | ForEach-Object FullName
+          gh release create "${{ github.ref_name }}" $files --title "Brightness Tray ${{ github.ref_name }}" --notes-file .github/release-notes.md --generate-notes
