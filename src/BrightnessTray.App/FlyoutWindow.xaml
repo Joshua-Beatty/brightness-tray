@@ -1,0 +1,114 @@
+<Window x:Class="BrightnessTray.App.FlyoutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Brightness" Width="360" SizeToContent="Height"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        ShowActivated="True" FontFamily="Segoe UI Variable Text">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="0" GlassFrameThickness="-1" ResizeBorderThickness="0" />
+  </WindowChrome.WindowChrome>
+
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+    <Style x:Key="BrightnessSlider" TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
+      <Setter Property="Minimum" Value="0" />
+      <Setter Property="Maximum" Value="100" />
+      <Setter Property="SmallChange" Value="1" />
+      <Setter Property="LargeChange" Value="10" />
+      <Setter Property="TickFrequency" Value="1" />
+      <Setter Property="IsSnapToTickEnabled" Value="True" />
+      <Setter Property="IsMoveToPointEnabled" Value="True" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <EventSetter Event="PreviewMouseWheel" Handler="Slider_PreviewMouseWheel" />
+    </Style>
+
+    <Style x:Key="Glyph" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Style>
+
+    <Style x:Key="ValueText" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Style>
+
+    <DataTemplate x:Key="MonitorRow">
+      <Grid Margin="0,14,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="32" />
+          <ColumnDefinition />
+          <ColumnDefinition Width="36" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition />
+          <RowDefinition />
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12" Margin="2,0,0,2"
+                   TextTrimming="CharacterEllipsis"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock x:Name="Icon" Grid.Row="1" Text="&#xE7F4;" Style="{StaticResource Glyph}" />
+        <Slider Grid.Row="1" Grid.Column="1" Style="{StaticResource BrightnessSlider}"
+                Value="{Binding Value, Mode=TwoWay}"
+                AutomationProperties.Name="{Binding Name}" />
+        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Value}" Style="{StaticResource ValueText}" />
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Failed}" Value="True">
+          <Setter TargetName="Icon" Property="Text" Value="&#xE7BA;" />
+          <Setter TargetName="Icon" Property="ToolTip" Value="This monitor did not respond." />
+          <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+  </Window.Resources>
+
+  <StackPanel Margin="20,18,20,22">
+    <TextBlock Text="Brightness" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,2"
+               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+
+    <!-- "All monitors", only with two or more monitors -->
+    <StackPanel Margin="0,14,0,0"
+                Visibility="{Binding HasAll, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+      <Grid DataContext="{Binding All}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="32" />
+          <ColumnDefinition />
+          <ColumnDefinition Width="36" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition />
+          <RowDefinition />
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Margin="2,0,0,2"
+                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+        <TextBlock Grid.Row="1" Text="&#xE706;" Style="{StaticResource Glyph}" />
+        <Slider Grid.Row="1" Grid.Column="1" Style="{StaticResource BrightnessSlider}"
+                Value="{Binding Value, Mode=TwoWay}"
+                AutomationProperties.Name="{Binding Name}" />
+        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Value}" Style="{StaticResource ValueText}" />
+      </Grid>
+      <Border Height="1" Margin="0,16,0,2" Background="{DynamicResource DividerStrokeColorDefaultBrush}" />
+    </StackPanel>
+
+    <ItemsControl ItemsSource="{Binding Monitors}" ItemTemplate="{StaticResource MonitorRow}" Focusable="False" />
+
+    <!-- No DDC/CI monitors -->
+    <StackPanel Margin="0,14,0,0"
+                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+      <TextBlock Text="No DDC/CI monitors found" FontSize="14"
+                 Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+      <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,4,0,14"
+                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                 Text="Check that DDC/CI is turned on in the monitor's own menu. Laptop screens and some docks are not supported." />
+      <Button Content="Rescan" HorizontalAlignment="Left" MinWidth="88" Click="Rescan_Click" />
+    </StackPanel>
+
+    <TextBlock x:Name="ScanningText" Text="Looking for monitors…" FontSize="12" Margin="0,14,0,0" Visibility="Collapsed"
+               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+  </StackPanel>
+</Window>

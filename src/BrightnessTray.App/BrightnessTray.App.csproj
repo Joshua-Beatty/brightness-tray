@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>BrightnessTray</AssemblyName>
+    <RootNamespace>BrightnessTray.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WPF0001: the Fluent ThemeMode API is marked experimental in .NET 9. -->
+    <!-- WFO0003: WinForms wants DPI set in code, but WPF starts this app, so the manifest is the place. -->
+    <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Keep WinForms and GDI types out of the global namespace; they clash with WPF's. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BrightnessTray.Core\BrightnessTray.Core.csproj" />
+    <ProjectReference Include="..\BrightnessTray.Ddc\BrightnessTray.Ddc.csproj" />
+  </ItemGroup>
+</Project>

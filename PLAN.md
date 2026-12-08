@@ -126,11 +126,24 @@ unit tested against fakes with no hardware involved.
    Windows (`HKCU\...\Run`), app icon.
 7. **Packaging**: `dotnet publish` to a single exe, README install notes.
 
+## Status
+
+Milestones 1 to 7 are built. Differences from the plan above:
+
+- There is no separate console harness for the DDC library; the app's `--show` switch
+  opens the flyout at startup instead.
+- The flyout has a flat themed background, with no acrylic backdrop or open animation.
+- The tray right-click menu is the WinForms one, which does not match Windows 11 menus.
+- The flyout always opens at the bottom right of the primary monitor's work area, even
+  if the taskbar is elsewhere.
+- The app has no custom exe icon; the tray icon is drawn at runtime from the Windows
+  brightness glyph.
+
 ## Open questions
 
-- **All slider when values differ**: the plan sets every monitor to the same value.
+- **All slider when values differ**: built to set every monitor to the same value.
   The alternative keeps each monitor's offset and moves them together.
-- **HDR**: some monitors accept a brightness write in HDR mode and ignore it. Decide
-  whether to detect HDR and grey the row out, or leave it.
+- **HDR**: some monitors accept a brightness write in HDR mode and ignore it. Not
+  handled; decide whether to detect HDR and grey the row out.
 - **Extras, not planned**: contrast slider, global hotkeys, time-of-day schedule,
   input switching (both current monitors answer on VCP `0x60`).
