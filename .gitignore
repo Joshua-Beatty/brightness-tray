@@ -1,0 +1,22 @@
+# Build output
+bin/
+obj/
+publish/
+artifacts/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Test and coverage
+TestResults/
+*.trx
+coverage*.xml
+
+# OS
+Thumbs.db
+Desktop.ini
