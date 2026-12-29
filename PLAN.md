@@ -167,6 +167,9 @@ menu holds the same sliders. The behaviour rules above are unchanged.
   ddcutil issue 629. The helper is now single-threaded, holds a lock file shared by
   every copy of itself around each transfer, and never touches the DisplayPort
   connector's second, silent bus. Keep it that way.
+- **Slow read-back**: a Samsung LS28AG700N sometimes reports its old brightness for a
+  second or two after a write, so the panel skips re-reading a monitor for three
+  seconds after writing to it.
 - **Access**: `/dev/i2c-N` is root-only by default; `install.sh` adds a `uaccess` udev
   rule for the graphics card's buses, leaving out amdgpu's SMU buses.
 - **Rescans**: on Mutter's `monitors-changed`, on resume from sleep, and from the menu.

@@ -7,6 +7,10 @@
 //   get(): Promise<number>          brightness 0 to 100, rejects if the monitor is silent
 //   set(percent): Promise<void>     rejects if the write fails
 
+// Some monitors keep reporting the old brightness for a second or two after a write
+// (seen on a Samsung LS28AG700N), so a read that soon after one is not trusted.
+const SETTLE_MS = 3000;
+
 function clamp(value) {
     return Math.max(0, Math.min(100, Math.round(value)));
 }
@@ -64,9 +68,11 @@ export class SliderModel {
  * flight only the newest requested value is kept; older ones are dropped.
  */
 export class BrightnessWriter {
-    constructor(monitor, onResult = null) {
+    constructor(monitor, onResult = null, now = Date.now) {
         this._monitor = monitor;
         this._onResult = onResult;
+        this._now = now;
+        this._lastWrite = -Infinity;
         this._pending = null;
         this._running = false;
         this._idle = Promise.resolve();
@@ -75,6 +81,11 @@ export class BrightnessWriter {
     /** True while a write is in flight or queued. */
     get busy() {
         return this._running;
+    }
+
+    /** True while the monitor may not yet report what was last written to it. */
+    get settling() {
+        return this._running || this._now() - this._lastWrite < SETTLE_MS;
     }
 
     /** Resolves when every value requested so far has been sent or dropped. */
@@ -100,6 +111,7 @@ export class BrightnessWriter {
             } catch {
                 ok = false;
             }
+            this._lastWrite = this._now();
             this._onResult?.(ok);
         }
         this._running = false;
@@ -111,12 +123,12 @@ export class BrightnessWriter {
  * slider when there are two or more.
  */
 export class BrightnessPanel {
-    constructor(monitors, allName = 'All monitors') {
+    constructor(monitors, allName = 'All monitors', now = Date.now) {
         this._entries = monitors.map(monitor => {
             const slider = new SliderModel(monitor.name);
             if (monitor.initial !== undefined)
                 slider._value = clamp(monitor.initial);
-            const writer = new BrightnessWriter(monitor, ok => slider._setFailed(!ok));
+            const writer = new BrightnessWriter(monitor, ok => slider._setFailed(!ok), now);
             slider._userChanged = value => {
                 writer.request(value);
                 this._updateAllThumb();
@@ -146,12 +158,13 @@ export class BrightnessPanel {
     }
 
     /**
-     * Re-reads brightness from every monitor. A monitor with a write in flight is
-     * skipped so a refresh cannot fight a drag.
+     * Re-reads brightness from every monitor. A monitor that is being written to, or
+     * was a moment ago, is skipped: a refresh must not fight a drag, and the slider
+     * already shows what was sent.
      */
     async refresh() {
         await Promise.all(this._entries.map(async entry => {
-            if (entry.writer.busy)
+            if (entry.writer.settling)
                 return;
             let value;
             try {
@@ -161,7 +174,7 @@ export class BrightnessPanel {
                 return;
             }
             // The user may have started dragging while the read was out.
-            if (entry.writer.busy)
+            if (entry.writer.settling)
                 return;
             entry.slider._setSilently(value);
             entry.slider._setFailed(false);

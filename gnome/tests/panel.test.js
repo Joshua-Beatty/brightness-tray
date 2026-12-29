@@ -145,6 +145,21 @@ const tests = {
         equal(a.writes, [80]);
     },
 
+    async 'refresh does not trust a read made just after a write'() {
+        const a = new FakeMonitor('A', 20);
+        let clock = 1000;
+        const panel = new BrightnessPanel([a], 'All monitors', () => clock);
+        panel.monitors[0].setFromUser(80);
+        await panel.writesIdle();
+        a.value = 20; // the monitor still reports the old value
+        clock += 1000;
+        await panel.refresh();
+        equal(panel.monitors[0].value, 80, 'one second after the write');
+        clock += 3000;
+        await panel.refresh();
+        equal(panel.monitors[0].value, 20, 'once the monitor has settled');
+    },
+
     async 'writer sends a requested value'() {
         const a = new FakeMonitor('A');
         const writer = new BrightnessWriter(a);
