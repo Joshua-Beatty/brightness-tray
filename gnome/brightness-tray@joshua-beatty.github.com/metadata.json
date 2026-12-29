@@ -1,0 +1,7 @@
+{
+  "uuid": "brightness-tray@joshua-beatty.github.com",
+  "name": "Brightness Tray",
+  "description": "Brightness sliders for external monitors in the panel, over DDC/CI. One slider per monitor, plus one to move them all.",
+  "shell-version": ["51"],
+  "url": "https://github.com/Joshua-Beatty/brightness-tray"
+}

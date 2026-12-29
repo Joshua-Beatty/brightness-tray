@@ -1,0 +1,18 @@
+.brightness-tray-menu {
+    min-width: 22em;
+}
+
+.brightness-tray-header {
+    spacing: 8px;
+    padding-bottom: 6px;
+}
+
+.brightness-tray-number {
+    min-width: 2em;
+    text-align: right;
+    font-feature-settings: "tnum";
+}
+
+.brightness-tray-warning {
+    color: #e5a50a;
+}

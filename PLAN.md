@@ -148,3 +148,27 @@ Milestones 1 to 7 are built. Differences from the plan above:
   handled; decide whether to detect HDR and grey the row out.
 - **Extras, not planned**: contrast slider, global hotkeys, time-of-day schedule,
   input switching (both current monitors answer on VCP `0x60`).
+
+## GNOME port (`linux-gnome` branch)
+
+A GNOME Shell extension in `gnome/`, not a port of the WPF app: a panel button whose
+menu holds the same sliders. The behaviour rules above are unchanged.
+
+- **Slider rules**: `panel.js` is `BrightnessTray.Core` again in JavaScript, with the
+  same tests. The retry lives in the helper instead of the writer.
+- **DDC/CI**: GJS cannot issue the `ioctl` that picks an I2C slave address, so
+  `ddc-helper.py` does the I2C and the extension talks to it in JSON lines over a pipe.
+  No `ddcutil` dependency.
+- **Discovery**: connected connectors under `/sys/class/drm`. DisplayPort uses the AUX
+  bus (the connector's `i2c-N` child), everything else the connector's `ddc` link.
+  Names come from the EDID, order from Mutter's monitor layout.
+- **One transfer at a time**: the first version probed monitors on parallel threads and
+  twice knocked an RX 9070 off the PCIe bus, the amdgpu hang described in
+  ddcutil issue 629. The helper is now single-threaded, holds a lock file shared by
+  every copy of itself around each transfer, and never touches the DisplayPort
+  connector's second, silent bus. Keep it that way.
+- **Access**: `/dev/i2c-N` is root-only by default; `install.sh` adds a `uaccess` udev
+  rule for the graphics card's buses, leaving out amdgpu's SMU buses.
+- **Rescans**: on Mutter's `monitors-changed`, on resume from sleep, and from the menu.
+
+Not done: translations, a preferences window, and anything for extensions.gnome.org.

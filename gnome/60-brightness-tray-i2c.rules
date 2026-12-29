@@ -1,0 +1,4 @@
+# Lets the user at the screen talk DDC/CI to their monitors without root.
+# Only I2C buses that belong to a graphics card are opened up; the rest stay root-only,
+# and so do amdgpu's SMU buses, which lead to the power controller rather than a monitor.
+SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", ATTRS{class}=="0x03*", ATTR{name}!="AMDGPU SMU*", TAG+="uaccess"

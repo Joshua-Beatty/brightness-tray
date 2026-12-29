@@ -120,6 +120,38 @@ Pushing a `v*` tag runs the same script on GitHub Actions and publishes a releas
 
 Design notes and known gaps are in [PLAN.md](PLAN.md).
 
+## 🐧 Linux (GNOME)
+
+The `linux-gnome` branch has a GNOME Shell extension with the same sliders, in a panel menu. It is new and has had far less use than the Windows app.
+
+```sh
+git clone -b linux-gnome https://github.com/Joshua-Beatty/brightness-tray.git
+cd brightness-tray
+gnome/install.sh
+```
+
+Then log out and back in, and run `gnome-extensions enable brightness-tray@joshua-beatty.github.com`. A sun icon appears in the panel.
+
+It needs GNOME Shell 51 and Python 3. The installer copies the extension into your home directory and, with sudo, adds a udev rule that lets the logged-in user reach the I2C buses of the graphics card, which is where DDC/CI lives on Linux.
+
+| File | Contents |
+|---|---|
+| `gnome/brightness-tray@.../extension.js` | The panel icon and its menu of sliders. |
+| `gnome/brightness-tray@.../panel.js` | The slider rules, a port of `BrightnessTray.Core`. |
+| `gnome/brightness-tray@.../ddc-helper.py` | DDC/CI over `/dev/i2c-N`. GNOME's JavaScript cannot do that itself, so the extension runs this and talks to it over a pipe. |
+| `gnome/tests` | Tests for the slider rules and for the helper against a simulated I2C bus. |
+
+> [!WARNING]
+> On AMD cards (seen on the RX 7900 and RX 9070 series) the `amdgpu` driver can hang the whole GPU when two of its I2C buses are used at the same moment, which freezes the screen until a reboot. The helper therefore does one transfer at a time, with a lock shared between every copy of itself. Running another DDC/CI tool such as `ddcutil` at the same time as this extension brings the risk back.
+
+To remove it:
+
+```sh
+gnome-extensions disable brightness-tray@joshua-beatty.github.com
+rm -r ~/.local/share/gnome-shell/extensions/brightness-tray@joshua-beatty.github.com
+sudo rm /etc/udev/rules.d/60-brightness-tray-i2c.rules /etc/modules-load.d/brightness-tray.conf
+```
+
 ## 📄 License
 
 [MIT](LICENSE)
